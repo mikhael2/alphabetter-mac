@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0] — 2026-12-07 "Custom Keyboards⌨️"
+
+### New Features
+
+- **Profile/Keyboard Editor** — Profiles now include an editor with keyboard palette tabs. Map custom IPA symbols and diacritic clusters (like `s̪` or `t͡s̪`) onto the keys you choose (including the *Shift* layer)
+- **Quick Keyboard Switching** — Switch between **Default IPA** and other profiles from the menu bar **Keyboard** submenu or the keyboard pill in the palette.
+
+### Improvements
+
+- **Faster Search & Charts** — Precomputed symbol lookups and search keywords so filtering and chart rendering avoid re-scanning the database on every keystroke or render.
+- **Others** — Migrated theme, profile, recents, and hover state to `@Observable` (`ThemeManager`, `ProfileManager`, `RecentsManager`, `HoverState`). Pressing `Escape` while recording a custom shortcut now cancels recording.
+
 ## [1.2.0] — 2026-10-13 "TIPA Tips 🍂"
 
 ### New Features
