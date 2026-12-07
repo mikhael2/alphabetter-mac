@@ -13,9 +13,11 @@ struct ShortcutRecorder: View {
 
     var body: some View {
         Button(action: {
-            isRecording.toggle()
-            if isRecording { startRecording() }
-            else { stopRecording() }
+            if isRecording {
+                stopRecording()
+            } else {
+                startRecording()
+            }
         }) {
             Text(isRecording ? "Listening... (Press combination)" : (customString.isEmpty ? "Click to record" : customString))
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -24,7 +26,14 @@ struct ShortcutRecorder: View {
     }
 
     private func startRecording() {
+        stopRecording()
+        isRecording = true
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 && event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+                self.stopRecording()
+                return nil
+            }
+
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             if flags.isEmpty {
                 NSSound.beep()
@@ -43,7 +52,7 @@ struct ShortcutRecorder: View {
 
     private func stopRecording() {
         isRecording = false
-        if let monitor = monitor {
+        if let monitor {
             NSEvent.removeMonitor(monitor)
             self.monitor = nil
         }

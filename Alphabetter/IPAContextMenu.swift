@@ -2,11 +2,10 @@ import SwiftUI
 
 // MARK: - Shared IPA Symbol Context Menu
 /// Applies the standard IPA symbol context menu (phonological features + profile management)
-/// to any view. Replaces the previously duplicated `.contextMenu` blocks across
-/// IPAButton, SearchResultCard, SymbolRow, ClickableTableRow, and DiacriticRowButton.
+/// to any view.
 struct IPAContextMenu: ViewModifier {
     let symbol: IPASymbol
-    @EnvironmentObject var profileManager: ProfileManager
+    @Environment(ProfileManager.self) private var profileManager
 
     func body(content: Content) -> some View {
         content.contextMenu {

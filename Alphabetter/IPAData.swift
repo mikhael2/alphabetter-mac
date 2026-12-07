@@ -1,17 +1,16 @@
 import Foundation
-import SwiftUI
-import Combine
+import Observation
 
 // MARK: - English IPA Set
 let englishIPA: Set<String> = [
     "p", "b", "t", "d", "k", "ɡ", "ʔ", "m", "n", "ŋ", "f", "v", "θ", "ð", "s", "z", "ʃ", "ʒ", "h",
-    "t͡ʃ", "d͡ʒ", "ɹ", "j", "w", "l", "ɫ", "ʰ", "ɾ", "ʔ", "̚", "i", "ɪ", "u", "ʊ", "e", "ɛ", "æ", "ɑ",
+    "t͡ʃ", "d͡ʒ", "ɹ", "j", "w", "l", "ɫ", "ʰ", "ɾ", "̚", "i", "ɪ", "u", "ʊ", "e", "ɛ", "æ", "ɑ",
     "ɔ", "ʌ", "ə", "a", "o", "ɚ", "ɝ", "ˈ", "ˌ", "ː", ".", "̩", "̃", "̯"
 ]
 
 // MARK: - Enums
-enum IPAType: String, CaseIterable { case consonant, vowel, diacritic, suprasegmental, tone, other }
-enum IPAManner: String, CaseIterable, Identifiable {
+enum IPAType: String, CaseIterable, Sendable { case consonant, vowel, diacritic, suprasegmental, tone, other }
+enum IPAManner: String, CaseIterable, Identifiable, Sendable {
     case plosive, nasal, trill, tapOrFlap = "tap or flap", fricative, lateralFricative = "lateral fricative", approximant, lateralApproximant = "lateral approximant"
     var id: String { rawValue }
     var abbreviation: String {
@@ -27,7 +26,7 @@ enum IPAManner: String, CaseIterable, Identifiable {
         }
     }
 }
-enum IPAPlace: String, CaseIterable, Identifiable {
+enum IPAPlace: String, CaseIterable, Identifiable, Sendable {
     case bilabial, labiodental, dental, alveolar, postalveolar, retroflex, palatal, velar, uvular, pharyngeal, glottal
     var id: String { rawValue }
     var abbreviation: String {
@@ -46,8 +45,8 @@ enum IPAPlace: String, CaseIterable, Identifiable {
         }
     }
 }
-enum IPAVoicing: String { case voiceless, voiced }
-enum IPAHeight: String, CaseIterable, Identifiable {
+enum IPAVoicing: String, Sendable { case voiceless, voiced }
+enum IPAHeight: String, CaseIterable, Identifiable, Sendable {
     case close, nearClose = "near-close", closeMid = "close-mid", mid, openMid = "open-mid", nearOpen = "near-open", open
     var id: String { rawValue }
     var verticalPosition: Double {
@@ -57,21 +56,21 @@ enum IPAHeight: String, CaseIterable, Identifiable {
         }
     }
 }
-enum IPABackness: String, CaseIterable, Identifiable {
+enum IPABackness: String, CaseIterable, Identifiable, Sendable {
     case front, central, back
     var id: String { rawValue }
 }
-enum IPARoundedness: String { case unrounded, rounded }
+enum IPARoundedness: String, Sendable { case unrounded, rounded }
 
 // MARK: - Features
 
-enum FeatureValue: String {
+enum FeatureValue: String, Sendable {
     case plus = "+"
     case minus = "-"
     case zero = "0"
 }
 
-struct PhonologicalFeatures: Equatable {
+struct PhonologicalFeatures: Equatable, Hashable, Sendable {
     var syllabic: FeatureValue = .zero
     var consonantal: FeatureValue = .zero
     var sonorant: FeatureValue = .zero
@@ -108,26 +107,55 @@ struct PhonologicalFeatures: Equatable {
 }
 
 // MARK: - Symbol Model
-struct IPASymbol: Identifiable, Equatable {
-    let id = UUID()
+struct IPASymbol: Identifiable, Equatable, Hashable, Sendable {
+    var id: String { char }
     let char: String
     let name: String
     let type: IPAType
     let tags: String
-    
-    var consonantManner: IPAManner? = nil
-    var consonantPlace: IPAPlace? = nil
-    var consonantVoicing: IPAVoicing? = nil
-    var vowelHeight: IPAHeight? = nil
-    var vowelBackness: IPABackness? = nil
-    
-    var vowelRoundedness: IPARoundedness? = nil
-    var features: PhonologicalFeatures? = nil
-    
-    var searchKeywords: [String] {
+
+    let consonantManner: IPAManner?
+    let consonantPlace: IPAPlace?
+    let consonantVoicing: IPAVoicing?
+    let vowelHeight: IPAHeight?
+    let vowelBackness: IPABackness?
+    let vowelRoundedness: IPARoundedness?
+    let features: PhonologicalFeatures?
+
+    /// Precomputed lowercase search keywords so filtering avoids per-keystroke allocations.
+    let searchKeywords: [String]
+
+    init(
+        char: String,
+        name: String,
+        type: IPAType,
+        tags: String,
+        consonantManner: IPAManner? = nil,
+        consonantPlace: IPAPlace? = nil,
+        consonantVoicing: IPAVoicing? = nil,
+        vowelHeight: IPAHeight? = nil,
+        vowelBackness: IPABackness? = nil,
+        vowelRoundedness: IPARoundedness? = nil,
+        features: PhonologicalFeatures? = nil
+    ) {
+        self.char = char
+        self.name = name
+        self.type = type
+        self.tags = tags
+        self.consonantManner = consonantManner
+        self.consonantPlace = consonantPlace
+        self.consonantVoicing = consonantVoicing
+        self.vowelHeight = vowelHeight
+        self.vowelBackness = vowelBackness
+        self.vowelRoundedness = vowelRoundedness
+        self.features = features
+
         var terms = [name, char, type.rawValue] + tags.components(separatedBy: " ")
         if let v = consonantVoicing { terms.append(v.rawValue) }
-        if let m = consonantManner { terms.append(m.rawValue); if m == .plosive || m == .nasal { terms.append("stop") } }
+        if let m = consonantManner {
+            terms.append(m.rawValue)
+            if m == .plosive || m == .nasal { terms.append("stop") }
+        }
         if let p = consonantPlace {
             terms.append(p.rawValue)
             if [.bilabial, .labiodental].contains(p) { terms.append(contentsOf: ["round", "labial"]) }
@@ -137,12 +165,15 @@ struct IPASymbol: Identifiable, Equatable {
         }
         if let h = vowelHeight {
             terms.append(h.rawValue)
-            if h == .close { terms.append("high") }; if h == .open { terms.append("low") }
+            if h == .close { terms.append("high") }
+            if h == .open { terms.append("low") }
             if [.closeMid, .mid, .openMid].contains(h) { terms.append("mid") }
         }
         if let b = vowelBackness { terms.append(b.rawValue) }
-        if let r = vowelRoundedness { terms.append(r.rawValue); if r == .rounded { terms.append("round") } }
-        
+        if let r = vowelRoundedness {
+            terms.append(r.rawValue)
+            if r == .rounded { terms.append("round") }
+        }
         if let feats = features {
             for feat in feats.activeFeatures {
                 if feat.value == .plus {
@@ -153,11 +184,32 @@ struct IPASymbol: Identifiable, Equatable {
                 }
             }
         }
-        
-        return terms.filter { !$0.isEmpty }.map { $0.lowercased() }
+        self.searchKeywords = terms.filter { !$0.isEmpty }.map { $0.lowercased() }
     }
 
-    
+    static func == (lhs: IPASymbol, rhs: IPASymbol) -> Bool {
+        lhs.char == rhs.char
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(char)
+    }
+
+    /// Show ◌ for: (1) symbols marked as `.diacritic`, (2) Unicode combining marks,
+    /// and (3) IPA modifier letters U+02B0–U+02DE (ʰ ʱ ʲ ʷ ˠ ˤ ˞ etc.) — excluding tone bars U+02E5–U+02E9 and arrows.
+    var showsDottedCircle: Bool {
+        if type == .diacritic { return true }
+        guard let scalar = char.unicodeScalars.first else { return false }
+        let cat = scalar.properties.generalCategory
+        if cat == .nonspacingMark || cat == .spacingMark { return true }
+        if cat == .modifierLetter && scalar.value >= 0x02B0 && scalar.value <= 0x02DE { return true }
+        return false
+    }
+
+    var displayChar: String {
+        showsDottedCircle ? "◌" + char : char
+    }
+
     var description: String {
         var parts: [String] = []
         if let v = consonantVoicing { parts.append(v.rawValue) }
@@ -168,16 +220,16 @@ struct IPASymbol: Identifiable, Equatable {
         if let b = vowelBackness { parts.append(b.rawValue) }
         return parts.isEmpty ? (tags.isEmpty ? name : tags) : parts.joined(separator: " ")
     }
-    
+
     var latexCommand: String? {
         IPASymbol.latexMap[char]
     }
-    
+
     var tooltipInfo: String {
         let showShortcut = UserDefaults.standard.object(forKey: "showTooltipShortcut") as? Bool ?? true
         let showUnicode = UserDefaults.standard.object(forKey: "showTooltipUnicode") as? Bool ?? true
         let showLatex = UserDefaults.standard.object(forKey: "showTooltipLatex") as? Bool ?? true
-        
+
         var parts = [description.capitalized]
         if showShortcut, let shortcut = EventTapManager.shared.findShortcut(for: char) {
             parts.append(shortcut)
@@ -398,62 +450,504 @@ let ipaDatabase: [IPASymbol] = [
     IPASymbol(char: "ʘ", name: "Bilabial click", type: .other, tags: "click bullseye", features: PhonologicalFeatures(consonantal: .plus, sonorant: .minus, continuant: .minus, delayedRelease: .plus, voice: .minus, labial: .plus))
 ]
 
-struct IPAProfile: Identifiable, Codable, Equatable, Hashable {
+// MARK: - Indexed Lookups
+
+struct ConsonantCellKey: Hashable, Sendable {
+    let manner: IPAManner
+    let place: IPAPlace
+}
+
+struct VowelCellKey: Hashable, Sendable {
+    let height: IPAHeight
+    let backness: IPABackness
+}
+
+extension IPASymbol {
+    static let byChar: [String: IPASymbol] = Dictionary(
+        ipaDatabase.map { ($0.char, $0) },
+        uniquingKeysWith: { first, _ in first }
+    )
+
+    static let consonantsByCell: [ConsonantCellKey: (voiceless: IPASymbol?, voiced: IPASymbol?)] = {
+        var result: [ConsonantCellKey: (voiceless: IPASymbol?, voiced: IPASymbol?)] = [:]
+        for symbol in ipaDatabase {
+            guard let manner = symbol.consonantManner, let place = symbol.consonantPlace else { continue }
+            let key = ConsonantCellKey(manner: manner, place: place)
+            var entry = result[key] ?? (nil, nil)
+            if symbol.consonantVoicing == .voiceless && entry.voiceless == nil {
+                entry.voiceless = symbol
+            } else if symbol.consonantVoicing == .voiced && entry.voiced == nil {
+                entry.voiced = symbol
+            }
+            result[key] = entry
+        }
+        return result
+    }()
+
+    static let vowelsByCell: [VowelCellKey: (unrounded: IPASymbol?, rounded: IPASymbol?)] = {
+        var result: [VowelCellKey: (unrounded: IPASymbol?, rounded: IPASymbol?)] = [:]
+        for symbol in ipaDatabase {
+            guard let height = symbol.vowelHeight, let backness = symbol.vowelBackness else { continue }
+            let key = VowelCellKey(height: height, backness: backness)
+            var entry = result[key] ?? (nil, nil)
+            if symbol.vowelRoundedness == .unrounded && entry.unrounded == nil {
+                entry.unrounded = symbol
+            } else if symbol.vowelRoundedness == .rounded && entry.rounded == nil {
+                entry.rounded = symbol
+            }
+            result[key] = entry
+        }
+        return result
+    }()
+
+    static func symbol(for char: String) -> IPASymbol? {
+        byChar[char]
+    }
+
+    /// Look up a character in `ipaDatabase`; fall back to a descriptive name for custom
+    /// multi-scalar clusters (e.g. `s̪` -> "Voiceless alveolar fricative + Dental / Bridge Below")
+    /// or the official Unicode scalar name rather than a generic "Unknown".
+    static func symbolOrFallback(for char: String) -> IPASymbol {
+        if let found = byChar[char] { return found }
+
+        let scalars = Array(char.unicodeScalars)
+        if scalars.count > 1 {
+            var componentNames: [String] = []
+            var currentBase = ""
+            for scalar in scalars {
+                let s = String(scalar)
+                let cat = scalar.properties.generalCategory
+                let isCombining = (cat == .nonspacingMark || cat == .spacingMark)
+                let isModifier = (cat == .modifierLetter && scalar.value >= 0x02B0 && scalar.value <= 0x02DE)
+                if isCombining || isModifier {
+                    if !currentBase.isEmpty {
+                        let baseName = byChar[currentBase]?.name ?? currentBase
+                        componentNames.append(baseName)
+                        currentBase = ""
+                    }
+                    let modName = byChar[s]?.name
+                        ?? scalar.properties.name?.capitalized
+                        ?? String(format: "U+%04X", scalar.value)
+                    componentNames.append(modName)
+                } else {
+                    if !currentBase.isEmpty {
+                        componentNames.append(byChar[currentBase]?.name ?? currentBase)
+                    }
+                    currentBase = s
+                }
+            }
+            if !currentBase.isEmpty {
+                componentNames.append(byChar[currentBase]?.name ?? currentBase)
+            }
+            if !componentNames.isEmpty {
+                return IPASymbol(
+                    char: char,
+                    name: componentNames.joined(separator: " + "),
+                    type: .other,
+                    tags: componentNames.joined(separator: " ")
+                )
+            }
+        }
+
+        let rawName = char.unicodeScalars.first.flatMap { $0.properties.name } ?? ""
+        let name = rawName.isEmpty ? char : (rawName.prefix(1).uppercased() + rawName.dropFirst().lowercased())
+        return IPASymbol(char: char, name: name, type: .other, tags: "")
+    }
+}
+
+struct IPAProfile: Identifiable, Codable, Equatable, Hashable, Sendable {
     var id = UUID()
     var name: String
     var characters: Set<String>
+    var baseMappings: [Int64: [String]] = [:]
+    var shiftMappings: [Int64: [String]] = [:]
+    var blockUnmappedKeys: Bool = false
+
+    var hasCustomKeyboard: Bool {
+        !baseMappings.isEmpty || !shiftMappings.isEmpty
+    }
+
+    var mappedKeyCount: Int {
+        Set(baseMappings.keys).union(shiftMappings.keys).count
+    }
+
+    var allMappedSymbols: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for (_, list) in baseMappings.sorted(by: { $0.key < $1.key }) {
+            for symbol in list where seen.insert(symbol).inserted {
+                result.append(symbol)
+            }
+        }
+        for (_, list) in shiftMappings.sorted(by: { $0.key < $1.key }) {
+            for symbol in list where seen.insert(symbol).inserted {
+                result.append(symbol)
+            }
+        }
+        return result
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, characters, baseMappings, shiftMappings, blockUnmappedKeys
+    }
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        characters: Set<String>,
+        baseMappings: [Int64: [String]] = [:],
+        shiftMappings: [Int64: [String]] = [:],
+        blockUnmappedKeys: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.characters = characters
+        self.baseMappings = baseMappings
+        self.shiftMappings = shiftMappings
+        self.blockUnmappedKeys = blockUnmappedKeys
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        characters = try container.decode(Set<String>.self, forKey: .characters)
+        let rawBase = try container.decodeIfPresent([String: [String]].self, forKey: .baseMappings) ?? [:]
+        baseMappings = Dictionary(uniqueKeysWithValues: rawBase.compactMap { key, value in
+            Int64(key).map { ($0, value) }
+        })
+        let rawShift = try container.decodeIfPresent([String: [String]].self, forKey: .shiftMappings) ?? [:]
+        shiftMappings = Dictionary(uniqueKeysWithValues: rawShift.compactMap { key, value in
+            Int64(key).map { ($0, value) }
+        })
+        blockUnmappedKeys = try container.decodeIfPresent(Bool.self, forKey: .blockUnmappedKeys) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(characters, forKey: .characters)
+        let encodedBase = Dictionary(uniqueKeysWithValues: baseMappings.map { (String($0.key), $0.value) })
+        let encodedShift = Dictionary(uniqueKeysWithValues: shiftMappings.map { (String($0.key), $0.value) })
+        try container.encode(encodedBase, forKey: .baseMappings)
+        try container.encode(encodedShift, forKey: .shiftMappings)
+        try container.encode(blockUnmappedKeys, forKey: .blockUnmappedKeys)
+    }
 }
 
-class ProfileManager: ObservableObject {
+@Observable
+@MainActor
+final class ProfileManager {
     static let shared = ProfileManager()
-    
-    @Published var profiles: [IPAProfile] = []
-    
+
+    var profiles: [IPAProfile] = []
+    var activeKeyboardProfileID: UUID?
+
     private let profilesKey = "CustomIPAProfiles"
-    
+    private let activeKeyboardKey = "ActiveKeyboardProfileID"
+
+    var keyboardProfiles: [IPAProfile] {
+        profiles.filter(\.hasCustomKeyboard)
+    }
+
+    var activeKeyboardProfile: IPAProfile? {
+        guard let activeKeyboardProfileID else { return nil }
+        return profiles.first { $0.id == activeKeyboardProfileID && $0.hasCustomKeyboard }
+    }
+
     init() {
         loadProfiles()
     }
-    
+
     func loadProfiles() {
-        if let data = UserDefaults.standard.data(forKey: profilesKey),
-           let decoded = try? JSONDecoder().decode([IPAProfile].self, from: data) {
-            self.profiles = decoded
+        if let data = UserDefaults.standard.data(forKey: profilesKey) {
+            do {
+                self.profiles = try JSONDecoder().decode([IPAProfile].self, from: data)
+            } catch {
+                NSLog("[Alphabetter] Failed to decode custom profiles: %@", error.localizedDescription)
+            }
         }
-        
-        // Seed a demo profile if none exist (so users can see the beautiful cards right away)
+
+        let spanishBaseMappings: [Int64: [String]] = [
+            KeyCodes.b: ["β"],
+            KeyCodes.d: ["ð"],
+            KeyCodes.g: ["ɡ", "ɣ"],
+            KeyCodes.l: ["ʎ"],
+            KeyCodes.n: ["ɲ", "ŋ"],
+            KeyCodes.r: ["ɾ", "r"],
+            KeyCodes.t: ["θ", "t͡ʃ"],
+            KeyCodes.y: ["ʝ"]
+        ]
+
+        let basqueBaseMappings: [Int64: [String]] = [
+            KeyCodes.b: ["β"],
+            KeyCodes.c: ["c", "t͡ʃ"],
+            KeyCodes.d: ["ð", "d͡ʒ"],
+            KeyCodes.f: ["͡", "‿"],
+            KeyCodes.g: ["ɡ", "ɣ"],
+            KeyCodes.h: ["ɦ\u{0303}", "ɦ"],
+            KeyCodes.j: ["ɟ", "ʝ", "j"],
+            KeyCodes.l: ["ʎ"],
+            KeyCodes.n: ["ɲ", "ŋ"],
+            KeyCodes.q: ["ˈ", "ˌ"],
+            KeyCodes.r: ["ɾ", "r"],
+            KeyCodes.s: ["s̪", "s̺", "ʃ", "s̻"],
+            KeyCodes.t: ["t͡s̪", "t͡s̺", "t͡ʃ"],
+            KeyCodes.u: ["y"],
+            KeyCodes.x: ["x", "χ"],
+            KeyCodes.z: ["z̪", "z̺", "ʒ"],
+            KeyCodes.semicolon: ["ː", "ˑ"]
+        ]
+
+        let basqueShiftMappings: [Int64: [String]] = [
+            KeyCodes.d: ["\u{032A}", "\u{033A}", "\u{033B}"],
+            KeyCodes.h: ["ʰ"],
+            KeyCodes.j: ["ʲ"],
+            KeyCodes.o: ["\u{0325}"],
+            KeyCodes.s: ["\u{0303}"],
+            KeyCodes.semicolon: ["\u{0329}"]
+        ]
+
+        let spanishProfile = IPAProfile(
+            name: "Spanish",
+            characters: Set([
+                "p", "b", "β", "t", "d", "ð", "k", "ɡ", "ɣ", "m", "n", "ɲ", "ŋ",
+                "f", "θ", "s", "ʝ", "x", "t͡ʃ", "l", "ʎ", "ɾ", "r", "i", "e", "a", "o", "u"
+            ]),
+            baseMappings: spanishBaseMappings
+        )
+
+        let basqueCoreChars: Set<String> = [
+            "p", "b", "β", "t", "d", "ð", "c", "ɟ", "k", "ɡ", "ɣ",
+            "m", "n", "ɲ", "ŋ", "f", "s̪", "s̺", "s̻", "z̪", "z̺", "ʃ", "ʒ", "x", "χ", "h", "ɦ\u{0303}",
+            "t͡s̪", "t͡s̺", "t͡ʃ", "d͡ʒ", "l", "ʎ", "ɾ", "r", "j", "ʝ",
+            "i", "e", "a", "o", "u", "y", "ˈ", "ˌ", "ː"
+        ]
+        var basqueProfile = IPAProfile(
+            name: "Basque",
+            characters: basqueCoreChars,
+            baseMappings: basqueBaseMappings,
+            shiftMappings: basqueShiftMappings
+        )
+        basqueProfile.characters.formUnion(basqueProfile.allMappedSymbols)
+
+        var didMutate = false
+
+        // Seed starter profiles if none exist
         if self.profiles.isEmpty {
-            let demoSet = ["p", "b", "t", "d", "k", "ɡ", "m", "n", "ɲ", "f", "θ", "s", "x", "t͡ʃ", "l", "ʎ", "ɾ", "r", "i", "e", "a", "o", "u"]
-            self.profiles.append(IPAProfile(name: "Spanish (Demo)", characters: Set(demoSet)))
+            self.profiles = [spanishProfile, basqueProfile]
+            UserDefaults.standard.set(true, forKey: "DidSeedSpanishDemoKeyboard")
+            UserDefaults.standard.set(true, forKey: "DidSeedBasqueProfile")
+            didMutate = true
+        } else {
+            // Rename legacy "Spanish (Demo)" -> "Spanish" and ensure it has its keyboard layout
+            if let demoIndex = self.profiles.firstIndex(where: { $0.name == "Spanish (Demo)" }) {
+                self.profiles[demoIndex].name = "Spanish"
+                if !self.profiles[demoIndex].hasCustomKeyboard {
+                    self.profiles[demoIndex].baseMappings = spanishBaseMappings
+                    self.profiles[demoIndex].characters.formUnion(self.profiles[demoIndex].allMappedSymbols)
+                }
+                UserDefaults.standard.set(true, forKey: "DidSeedSpanishDemoKeyboard")
+                didMutate = true
+            }
+
+            // Seed Basque profile once for existing users if not already present
+            if !UserDefaults.standard.bool(forKey: "DidSeedBasqueProfile") {
+                UserDefaults.standard.set(true, forKey: "DidSeedBasqueProfile")
+                UserDefaults.standard.set(true, forKey: "DidFixBasqueNasalH")
+                if !self.profiles.contains(where: { $0.name.caseInsensitiveCompare("Basque") == .orderedSame }) {
+                    self.profiles.append(basqueProfile)
+                    didMutate = true
+                }
+            } else if !UserDefaults.standard.bool(forKey: "DidFixBasqueNasalH") {
+                UserDefaults.standard.set(true, forKey: "DidFixBasqueNasalH")
+                if let basqueIndex = self.profiles.firstIndex(where: { $0.name == "Basque" }),
+                   self.profiles[basqueIndex].baseMappings[KeyCodes.h] == ["ɦ"] {
+                    self.profiles[basqueIndex].baseMappings[KeyCodes.h] = ["ɦ\u{0303}", "ɦ"]
+                    self.profiles[basqueIndex].characters.formUnion(self.profiles[basqueIndex].allMappedSymbols)
+                    didMutate = true
+                }
+            }
+        }
+
+        if didMutate {
             saveProfiles()
         }
-    }
-    
-    func saveProfiles() {
-        if let encoded = try? JSONEncoder().encode(profiles) {
-            UserDefaults.standard.set(encoded, forKey: profilesKey)
+
+        if let savedID = UserDefaults.standard.string(forKey: activeKeyboardKey),
+           let uuid = UUID(uuidString: savedID),
+           profiles.contains(where: { $0.id == uuid && $0.hasCustomKeyboard }) {
+            self.activeKeyboardProfileID = uuid
+            UserDefaults.standard.set(uuid.uuidString, forKey: "selectedProfileId")
+        } else {
+            self.activeKeyboardProfileID = nil
         }
     }
-    
-    func addProfile(name: String, characterString: String = "") {
-        let charSet = parseCharacterSet(from: characterString)
-        profiles.append(IPAProfile(name: name, characters: charSet))
-        saveProfiles()
+
+    func saveProfiles() {
+        do {
+            let encoded = try JSONEncoder().encode(profiles)
+            UserDefaults.standard.set(encoded, forKey: profilesKey)
+        } catch {
+            NSLog("[Alphabetter] Failed to encode custom profiles: %@", error.localizedDescription)
+        }
     }
-    
+
+    @discardableResult
+    func addProfile(name: String, characterString: String = "") -> IPAProfile {
+        let charSet = Self.parseCharacterSet(from: characterString)
+        let profile = IPAProfile(name: name, characters: charSet)
+        profiles.append(profile)
+        saveProfiles()
+        return profile
+    }
+
     func updateProfile(id: UUID, newName: String, newCharacterString: String) {
         if let index = profiles.firstIndex(where: { $0.id == id }) {
             profiles[index].name = newName
-            profiles[index].characters = parseCharacterSet(from: newCharacterString)
+            profiles[index].characters = Self.parseCharacterSet(from: newCharacterString)
             saveProfiles()
         }
     }
-    
-    func deleteProfile(at offsets: IndexSet) {
-        profiles.remove(atOffsets: offsets)
+
+    func updateKeyboardMappings(
+        for profileID: UUID,
+        baseMappings: [Int64: [String]],
+        shiftMappings: [Int64: [String]],
+        blockUnmappedKeys: Bool,
+        syncPaletteCharacters: Bool
+    ) {
+        guard let index = profiles.firstIndex(where: { $0.id == profileID }) else { return }
+
+        let cleanedBase = baseMappings.mapValues { $0.filter { !$0.isEmpty } }.filter { !$0.value.isEmpty }
+        let cleanedShift = shiftMappings.mapValues { $0.filter { !$0.isEmpty } }.filter { !$0.value.isEmpty }
+
+        profiles[index].baseMappings = cleanedBase
+        profiles[index].shiftMappings = cleanedShift
+        profiles[index].blockUnmappedKeys = blockUnmappedKeys
+
+        if syncPaletteCharacters {
+            profiles[index].characters.formUnion(profiles[index].allMappedSymbols)
+        }
+
+        if activeKeyboardProfileID == profileID && !profiles[index].hasCustomKeyboard {
+            activeKeyboardProfileID = nil
+            UserDefaults.standard.removeObject(forKey: activeKeyboardKey)
+        }
+
         saveProfiles()
+        if activeKeyboardProfileID == profileID || activeKeyboardProfileID == nil {
+            syncEventTapMappings()
+        }
     }
-    
+
+    @discardableResult
+    func saveProfile(
+        id: UUID?,
+        name: String,
+        characters: Set<String>,
+        baseMappings: [Int64: [String]],
+        shiftMappings: [Int64: [String]],
+        blockUnmappedKeys: Bool,
+        activateIfMapped: Bool = false
+    ) -> IPAProfile {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedBase = baseMappings.mapValues { $0.filter { !$0.isEmpty } }.filter { !$0.value.isEmpty }
+        let cleanedShift = shiftMappings.mapValues { $0.filter { !$0.isEmpty } }.filter { !$0.value.isEmpty }
+
+        var combinedChars = characters
+        for list in cleanedBase.values { combinedChars.formUnion(list) }
+        for list in cleanedShift.values { combinedChars.formUnion(list) }
+
+        let targetID: UUID
+        if let id, let index = profiles.firstIndex(where: { $0.id == id }) {
+            profiles[index].name = trimmedName
+            profiles[index].characters = combinedChars
+            profiles[index].baseMappings = cleanedBase
+            profiles[index].shiftMappings = cleanedShift
+            profiles[index].blockUnmappedKeys = blockUnmappedKeys
+            targetID = id
+        } else {
+            let created = IPAProfile(
+                name: trimmedName,
+                characters: combinedChars,
+                baseMappings: cleanedBase,
+                shiftMappings: cleanedShift,
+                blockUnmappedKeys: blockUnmappedKeys
+            )
+            profiles.append(created)
+            targetID = created.id
+        }
+
+        let hasMappings = !cleanedBase.isEmpty || !cleanedShift.isEmpty
+        if activateIfMapped && hasMappings {
+            activeKeyboardProfileID = targetID
+            UserDefaults.standard.set(targetID.uuidString, forKey: activeKeyboardKey)
+            UserDefaults.standard.set(targetID.uuidString, forKey: "selectedProfileId")
+        } else if activeKeyboardProfileID == targetID && !hasMappings {
+            activeKeyboardProfileID = nil
+            UserDefaults.standard.removeObject(forKey: activeKeyboardKey)
+        }
+
+        saveProfiles()
+        syncEventTapMappings()
+        return profiles.first { $0.id == targetID } ?? IPAProfile(id: targetID, name: trimmedName, characters: combinedChars)
+    }
+
+    func setActiveKeyboard(_ profileID: UUID?, syncPaletteFilter: Bool = true) {
+        if let profileID, profiles.contains(where: { $0.id == profileID && $0.hasCustomKeyboard }) {
+            activeKeyboardProfileID = profileID
+            UserDefaults.standard.set(profileID.uuidString, forKey: activeKeyboardKey)
+            if syncPaletteFilter {
+                UserDefaults.standard.set(profileID.uuidString, forKey: "selectedProfileId")
+            }
+        } else {
+            activeKeyboardProfileID = nil
+            UserDefaults.standard.removeObject(forKey: activeKeyboardKey)
+            if syncPaletteFilter {
+                let currentFilter = UserDefaults.standard.string(forKey: "selectedProfileId")
+                if currentFilter != "English" {
+                    UserDefaults.standard.set("All", forKey: "selectedProfileId")
+                }
+            }
+        }
+        syncEventTapMappings()
+    }
+
+    func syncEventTapMappings() {
+        EventTapManager.shared.applyKeyboardProfile(activeKeyboardProfile)
+    }
+
+    func deleteProfile(at offsets: IndexSet) {
+        for index in offsets.sorted(by: >) where profiles.indices.contains(index) {
+            let deletedID = profiles[index].id
+            if deletedID == activeKeyboardProfileID {
+                activeKeyboardProfileID = nil
+                UserDefaults.standard.removeObject(forKey: activeKeyboardKey)
+            }
+            if UserDefaults.standard.string(forKey: "selectedProfileId") == deletedID.uuidString {
+                UserDefaults.standard.set("All", forKey: "selectedProfileId")
+            }
+            profiles.remove(at: index)
+        }
+        saveProfiles()
+        syncEventTapMappings()
+    }
+
+    func deleteProfile(id: UUID) {
+        if activeKeyboardProfileID == id {
+            activeKeyboardProfileID = nil
+            UserDefaults.standard.removeObject(forKey: activeKeyboardKey)
+        }
+        if UserDefaults.standard.string(forKey: "selectedProfileId") == id.uuidString {
+            UserDefaults.standard.set("All", forKey: "selectedProfileId")
+        }
+        profiles.removeAll { $0.id == id }
+        saveProfiles()
+        syncEventTapMappings()
+    }
+
     func toggleSymbol(char: String, in profileID: UUID) {
         if let index = profiles.firstIndex(where: { $0.id == profileID }) {
             if profiles[index].characters.contains(char) {
@@ -464,37 +958,44 @@ class ProfileManager: ObservableObject {
             saveProfiles()
         }
     }
-    
-    private func parseCharacterSet(from string: String) -> Set<String> {
-        // Strip out non-IPA characters and whitespace. Assumes space-separated or just continuous characters.
-        // Easiest robust parsing: If it matches characters in the database, keep it.
+
+    static func parseCharacterSet(from string: String) -> Set<String> {
         var validChars = Set<String>()
-        
-        // Strategy A: split by whitespace
+
+        // Strategy A: split by whitespace (preserves custom multi-scalar clusters like s̪, s̺, t͡s̪)
         let tokens = string.components(separatedBy: .whitespacesAndNewlines)
-        for token in tokens {
-            if ipaDatabase.contains(where: { $0.char == token }) {
+        for token in tokens where !token.isEmpty {
+            if IPASymbol.symbol(for: token) != nil || Self.isValidCustomCluster(token) {
                 validChars.insert(token)
             } else {
-                // Strategy B: it might be unseparated string (e.g. "pbtk")
+                // Strategy B: unseparated string (e.g. "pbtk" or "t͡ʃpbtk")
                 for c in token {
                     let s = String(c)
-                    if ipaDatabase.contains(where: { $0.char == s }) {
+                    if IPASymbol.symbol(for: s) != nil || Self.isValidCustomCluster(s) {
                         validChars.insert(s)
+                    }
+                }
+                for symbol in ipaDatabase where symbol.char.unicodeScalars.count > 1 {
+                    if token.contains(symbol.char) {
+                        validChars.insert(symbol.char)
                     }
                 }
             }
         }
-        
-        // Only use substring matching for multi-codepoint symbols (e.g. affricates like t͡ʃ)
-        // to avoid single-char symbols falsely matching as substrings of longer ones.
-        for symbol in ipaDatabase where symbol.char.unicodeScalars.count > 1 {
-            if string.contains(symbol.char) {
-                validChars.insert(symbol.char)
-            }
-        }
-        
+
         return validChars
+    }
+
+    private static func isValidCustomCluster(_ token: String) -> Bool {
+        let scalars = Array(token.unicodeScalars)
+        guard scalars.count > 1 else { return false }
+        // Accept custom IPA clusters that contain combining marks, modifier letters, or tie bars
+        return scalars.contains { scalar in
+            let cat = scalar.properties.generalCategory
+            if cat == .nonspacingMark || cat == .spacingMark { return true }
+            if cat == .modifierLetter && scalar.value >= 0x02B0 && scalar.value <= 0x02DE { return true }
+            return scalar.value == 0x0361 || scalar.value == 0x035C
+        }
     }
 }
 
