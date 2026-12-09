@@ -1,14 +1,14 @@
 # Alphabetter for macOS
 ˈæɫ.fəˌbɛ.ɾɚ ɪz æn æp fɔɹ using the International Phonetic Alphabet. The IPA is accessible via key cycling and a palette. And yes, I actually typed that first bit using my app, and you can too!
 
-![Version](https://img.shields.io/badge/version-1.2.0-blue) ![Platform](https://img.shields.io/badge/platform-macOS%2014.6%2B-lightgrey)
+![Version](https://img.shields.io/badge/version-1.3.1-blue) ![Platform](https://img.shields.io/badge/platform-macOS%2014.6%2B-lightgrey)
 
 <img src="Screenshots/screenshot3.png" width="300" alt="Alphabetter app icon">
 
 
 ## Installation
 
-> **Important:** This app is only supported for macOS 14.2 (Sonoma) and higher (including macOS 27.2 Golden Gate). Please update your computer before proceeding with the installation.
+> **Important:** This app is supported on macOS 14.6 (Sonoma) and higher (including macOS 27.3). Please update your computer before proceeding with the installation.
 
 1. Download the latest `Alphabetter.zip` from <a href="https://github.com/mikhael2/alphabetter-mac/releases" target="_blank">Releases</a>.
 2. If the file appears as `Alphabetter.app`, just open Finder and drag it into your Applications folder. If it downloads as `Alphabetter.zip`, double-click it, then drag the `.app` file into your Applications folder.
@@ -28,17 +28,32 @@ Because this is a small, non–App Store app, macOS will probably show an “uni
 
 After this, you can open Alphabetter normally (Dock, Spotlight, Launchpad, etc.).
 
-### Enabling Accessibility
+### Enabling Permissions
 
-Alphabetter needs Accessibility permission to read keystrokes and type IPA characters.
+Alphabetter needs permission to detect the Right Option key and type IPA characters into other apps.
+
+#### On macOS 27.3 and newer
+
+In macOS 27.3, Apple moved keyboard-automation permissions out of Accessibility into **System & App Protection Override**:
+
+1. Open **System Settings → Privacy & Security → System & App Protection Override** (and **Input Monitoring** if Alphabetter appears there).
+2. Add or enable **Alphabetter.app**.
+   - Choose **Override System Protections** to use Alphabetter in any app (or **Choose Apps** to restrict it to specific apps like Word, Pages, or Notes).
+   - macOS will display a scary worst-case disclosure sheet (*"Your Mac will not be able to protect your data from 'Alphabetter.app'"* listing messages, emails, photos, browsing history, etc.). Apple shows this same generic warning for **all** utilities that monitor or simulate keystrokes globally. Click **OK** on each row, then click **Allow System & App Protection Override**.
+
+   <img src="Screenshots/screenshot7.png" width="420" alt="macOS 27.3 System & App Protection Override dialog">
+
+3. Quit and relaunch Alphabetter (via the bottle icon in your menu bar) so it picks up the new permission.
+
+#### On macOS 14.6 – 27.2
 
 1. After clicking **Open Anyway**, a dialog box will appear saying "'Alphabetter.app' would like to control this computer using accessibility features."
 2. Click **Open System Settings**.
-3. Find **Alphabetter.app** in the list and toggle it **On**.  
+3. Find **Alphabetter.app** in the list under **Accessibility** (and **Input Monitoring**) and toggle it **On**.
    - If it’s not there yet, click **+**, choose `Alphabetter.app` from Applications, and add it, then enable it.
-4. After granting permission, quit Alphabetter (via the new bottle icon in your menu bar) and relaunch to make sure it picks up the new access. If you don't do this, the keyboard shortcuts won't work. 
+4. After granting permission, quit Alphabetter (via the new bottle icon in your menu bar) and relaunch to make sure it picks up the new access. If you don't do this, the keyboard shortcuts won't work.
 
-> **Privacy:** None of your data is collected, stored, or transmitted. The Accessibility permission is strictly required because macOS treats the "interception" of global keystrokes (to detect the Right Option key) and the automated "typing" of IPA symbols as sensitive system-level actions. This app operates entirely locally on your machine.
+> **Privacy:** None of your data is collected, stored, or transmitted. macOS shows broad system-wide warnings because intercepting global keystrokes (to detect the Right Option key) and typing IPA symbols are treated as privileged input-control actions. Alphabetter operates 100% locally on your machine and never reads your files, messages, photos, or browser history.
 
 ### Updating
 

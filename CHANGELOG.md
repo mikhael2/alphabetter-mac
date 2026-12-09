@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1] — 2026-12-09 "macOS 27.3 Compatibility Fix"
+
+### Bug Fixes
+
+- **Fixed Launch Crash on macOS 27.3** — Removed the unused `Sparkle.framework` dependency and switched release builds to ad-hoc signing so Hardened Runtime Library Validation no longer aborts the app on launch (`Team ID` mismatch) and builds never rely on expiring personal certificates.
+- **macOS 27.3 Permissions Guidance** — Updated the in-app permission prompt and [README](README.md) with instructions and screenshots for macOS 27.3's **System & App Protection Override** flow.
+
 ## [1.3.0] — 2026-12-07 "Custom Keyboards⌨️"
 
 ### New Features
@@ -64,7 +71,7 @@
 - **Unicode-Aware Tooltips** — Characters not in the database now show their official Unicode scalar name (e.g. "Modifier letter small h with hook") instead of "Unknown"
 - **Chart Label Colors** — Consonant and Vowel chart column/row headers now use the active theme accent color instead of hardcoded green/blue
 - **Pinker Pink** — The pink accent color is now a true bubblegum magenta instead of the previous red-leaning pink
-- **Dotted Circle Detection** — Preview circles (◌) are now shown for all appropriate diacritics using Unicode category detection, including modifier letters like ʰ ʱ ʲ ˠ ˤ ˞ that were previously missing the circle
+- **Dotted Circle Detection** — Preview circles (◌) are now shown for all appropriate diacritics using Unicode category detection, including modifier letters like ʰ ʱ ʲ ʷ ˠ ˤ ˞ that were previously missing the circle
 - **Better Cell Height** — Diacritic cells have more vertical padding so descending marks like ̼ don't clip the cell border
 - **Font Coverage** — All symbol cells now use SF Pro (`.default`) instead of `.serif`, fixing invisible characters like the linking arc ‿ in the Search tab and elsewhere
 - **Hover Text Shadow** — Accent-colored hover text now has a subtle black drop shadow for legibility over white backgrounds
