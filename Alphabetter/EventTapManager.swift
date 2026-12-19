@@ -177,7 +177,7 @@ final class EventTapManager {
 
     var isRunning: Bool { machPort != nil }
     private var retryTimer: Timer?
-    private var hasShownAccessibilityAlert = false
+    private var hasShownPermissionGuide = false
 
     private init() {}
 
@@ -241,7 +241,7 @@ final class EventTapManager {
                 CGRequestListenEventAccess()
             }
             DispatchQueue.main.async {
-                self.showAccessibilityAlertIfNeeded()
+                self.showPermissionGuideIfNeeded()
             }
             startRetryTimer()
             return
@@ -271,6 +271,9 @@ final class EventTapManager {
         self.runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: isEnabled)
+        DispatchQueue.main.async {
+            PermissionGuideController.shared.handlePermissionsGranted()
+        }
         NSLog("[Alphabetter] Event tap successfully created and enabled!")
     }
 
@@ -315,39 +318,15 @@ final class EventTapManager {
         retryTimer = nil
     }
 
-    func showAccessibilityAlertIfNeeded() {
-        guard !(AXIsProcessTrusted() && CGPreflightListenEventAccess()) else { return }
-        guard !hasShownAccessibilityAlert else { return }
-        hasShownAccessibilityAlert = true
-
-        let alert = NSAlert()
-        let isMacOS27_3OrNewer = ProcessInfo.processInfo.isOperatingSystemAtLeast(
-            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
-        )
-        if isMacOS27_3OrNewer {
-            alert.messageText = "Input & System Protection Permissions Required"
-            alert.informativeText = """
-            Alphabetter needs permission in System Settings → Privacy & Security to detect the Right Option key and type IPA characters:
-
-            1. System & App Protection Override (allows typing IPA characters into other apps)
-            2. Input Monitoring (allows detecting the Right Option key)
-
-            macOS 27.3 displays a generic worst-case warning listing personal data for all keyboard utilities. Alphabetter runs 100% locally and never accesses your files, messages, photos, or browser history.
-            """
-        } else {
-            alert.messageText = "Accessibility & Input Monitoring Required"
-            alert.informativeText = "Alphabetter requires two permissions in System Settings → Privacy & Security:\n\n1. Input Monitoring (to detect the Right Option key)\n2. Accessibility (to type IPA characters into other apps)\n\nPlease check both sections and ensure Alphabetter is enabled."
+    @MainActor
+    func showPermissionGuideIfNeeded(openSettings: Bool = false, force: Bool = false) {
+        guard !(AXIsProcessTrusted() && CGPreflightListenEventAccess()) else {
+            PermissionGuideController.shared.hide()
+            return
         }
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Dismiss")
-
-        NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                NSWorkspace.shared.open(url)
-            }
-        }
+        guard force || !hasShownPermissionGuide else { return }
+        hasShownPermissionGuide = true
+        PermissionGuideController.shared.show(openSettings: openSettings, force: force)
     }
 
     private let eventTapCallback: CGEventTapCallBack = { (_, type, event, refcon) in
@@ -493,8 +472,8 @@ final class EventTapManager {
         }
 
         guard AXIsProcessTrusted() else {
-            hasShownAccessibilityAlert = false
-            showAccessibilityAlertIfNeeded()
+            hasShownPermissionGuide = false
+            showPermissionGuideIfNeeded(openSettings: true, force: true)
             return
         }
 

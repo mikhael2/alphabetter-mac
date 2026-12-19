@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.2] — 2026-12-19 "Guided Permission Setup"
+
+### New Features
+
+- **Floating Permission Walkthrough** — Replaced the modal permission alert with a floating bubble that centers on launch, docks beside **System Settings**, and walks you through each step with visual previews (including `<`/`>` manual fallback and click-any-IPA-symbol recall if dismissed).
+- **Multi-OS Permission Flows** — Tailored guidance for macOS 27.3+ (**System & App Protection Override** + **Input Monitoring** with **Quit & Reopen** hint), macOS 27.0–27.2 (**Device Control and Data Access** + **Input Monitoring**), and macOS 14.6–26.x (**Accessibility** + **Input Monitoring**).
+- **Setup Complete Card** — Displays a one-time `"You're all set!"` bubble (persisted across **Quit & Reopen**) with quick shortcut reminders (`Right ⌥ + Letter` and `Right ⌥ + Space`).
+
+### Improvements
+
+- **Documentation & Screenshots** — Updated [README](README.md) for the floating setup guide, fixed install step numbering, restored the macOS 27.3 warning sheet image, and renamed screenshots semantically.
+- **Internal Cleanup** — Renamed `showAccessibilityAlertIfNeeded` / `hasShownAccessibilityAlert` to `showPermissionGuideIfNeeded` / `hasShownPermissionGuide`.
+
 ## [1.3.1] — 2026-12-09 "macOS 27.3 Compatibility Fix"
 
 ### Bug Fixes

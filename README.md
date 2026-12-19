@@ -3,7 +3,7 @@
 
 ![Version](https://img.shields.io/badge/version-1.3.1-blue) ![Platform](https://img.shields.io/badge/platform-macOS%2014.6%2B-lightgrey)
 
-<img src="Screenshots/screenshot3.png" width="300" alt="Alphabetter app icon">
+<img src="Screenshots/app_icon.png" width="300" alt="Alphabetter app icon">
 
 
 ## Installation
@@ -22,36 +22,38 @@ Because this is a small, non–App Store app, macOS will probably show an “uni
 3. A warning will pop saying "Alphabetter.app Not Opened: Move to Trash or Done". Click **Done**.
 4. Go to your System Settings → Privacy & Security → Security.
 5. Next to the dialog "'Alphabetter.app' was blocked to protect your Mac", click **Open Anyway**.
-7. In the new dialog that appears, click **Open Anyway**
+6. In the new dialog that appears, click **Open Anyway**.
 
-<img src="Screenshots/screenshot6.png" width="500" alt="System settings permissions">
+<img src="Screenshots/security_open_anyway.png" width="500" alt="System settings permissions">
 
 After this, you can open Alphabetter normally (Dock, Spotlight, Launchpad, etc.).
 
 ### Enabling Permissions
 
-Alphabetter needs permission to detect the Right Option key and type IPA characters into other apps.
+Alphabetter needs permission to detect the Right Option key and type IPA characters into other apps. On first launch, a floating setup guide appears beside **System Settings** to walk you through each step automatically (if you dismiss it, clicking any IPA symbol brings it back).
+
+<img src="Screenshots/accessibility_permission.png" width="520" alt="Alphabetter floating setup guide beside System Settings">
 
 #### On macOS 27.3 and newer
 
 In macOS 27.3, Apple moved keyboard-automation permissions out of Accessibility into **System & App Protection Override**:
 
-1. Open **System Settings → Privacy & Security → System & App Protection Override** (and **Input Monitoring** if Alphabetter appears there).
-2. Add or enable **Alphabetter.app**.
+1. Open **System Settings → Privacy & Security → System & App Protection Override**.
+2. Click **+** and add **Alphabetter.app**.
    - Choose **Override System Protections** to use Alphabetter in any app (or **Choose Apps** to restrict it to specific apps like Word, Pages, or Notes).
    - macOS will display a scary worst-case disclosure sheet (*"Your Mac will not be able to protect your data from 'Alphabetter.app'"* listing messages, emails, photos, browsing history, etc.). Apple shows this same generic warning for **all** utilities that monitor or simulate keystrokes globally. Click **OK** on each row, then click **Allow System & App Protection Override**.
 
-   <img src="Screenshots/screenshot7.png" width="420" alt="macOS 27.3 System & App Protection Override dialog">
+   <img src="Screenshots/system_protection_override.png" width="420" alt="macOS 27.3 System & App Protection Override dialog">
 
-3. Quit and relaunch Alphabetter (via the bottle icon in your menu bar) so it picks up the new permission.
+3. Next, open **Input Monitoring**, toggle **Alphabetter** **On**, and click **Quit & Reopen** if macOS prompts you.
 
 #### On macOS 14.6 – 27.2
 
 1. After clicking **Open Anyway**, a dialog box will appear saying "'Alphabetter.app' would like to control this computer using accessibility features."
-2. Click **Open System Settings**.
-3. Find **Alphabetter.app** in the list under **Accessibility** (and **Input Monitoring**) and toggle it **On**.
+2. Click **Open System Settings** (the floating setup guide will dock beside it).
+3. Find **Alphabetter.app** in the list under **Accessibility** *(labeled **Device Control and Data Access** on macOS 27.0 – 27.2)* and **Input Monitoring**, and toggle it **On**.
    - If it’s not there yet, click **+**, choose `Alphabetter.app` from Applications, and add it, then enable it.
-4. After granting permission, quit Alphabetter (via the new bottle icon in your menu bar) and relaunch to make sure it picks up the new access. If you don't do this, the keyboard shortcuts won't work.
+4. Click **Quit & Reopen** if macOS prompts you (or quit and relaunch Alphabetter via the bottle icon in your menu bar) so it picks up the new access.
 
 > **Privacy:** None of your data is collected, stored, or transmitted. macOS shows broad system-wide warnings because intercepting global keystrokes (to detect the Right Option key) and typing IPA symbols are treated as privileged input-control actions. Alphabetter operates 100% locally on your machine and never reads your files, messages, photos, or browser history.
 
@@ -129,7 +131,7 @@ Secondary shortcuts **also cycle** — press the same combination again to advan
 
 ### 3. The Visual Palette
 
-<img src="Screenshots/screenshot4.png" width="500" alt="Alphabetter app icon">
+<img src="Screenshots/visual_palette.png" width="500" alt="Alphabetter visual palette">
 
 If you can't remember a shortcut or need to search by name, open the palette.
 
@@ -137,7 +139,7 @@ If you can't remember a shortcut or need to search by name, open the palette.
 
 - **Tooltips**: Hover over symbols to see their descriptions, shortcuts, Unicode code point, and LaTeX TIPA commands (`\textipa{...}`). You can customize which details appear in Settings.
 
-<img src="Screenshots/screenshot1.png" width="400" alt="Alphabetter tooltips">
+<img src="Screenshots/search_tooltip.png" width="400" alt="Alphabetter tooltips">
 
 - **Search**: Type to filter by name or phonological features. Use the **profile picker** next to the search bar to filter results to a custom character set (e.g. just English sounds). Create and edit profiles in Settings.
 
@@ -148,7 +150,7 @@ If you can't remember a shortcut or need to search by name, open the palette.
 - **Tabs**: Consonants, Vowels, and Diacritics tabs contain interactive IPA charts. The window remembers your last-used tab between sessions.
 
 
-<img src="Screenshots/screenshot2.png" width="700" alt="Alphabetter table">
+<img src="Screenshots/consonant_chart.png" width="700" alt="Alphabetter table">
 
 You can leave the palette any time by hitting the `Escape` key.
 
@@ -156,7 +158,7 @@ You can leave the palette any time by hitting the `Escape` key.
 
 Click the Alphabetter menu bar icon (the little IPA bottle 🍾) in your macOS menu bar to see a dropdown for quickly inserting tones and other common diacritics without opening the full window.
 
-<img src="Screenshots/screenshot5.png" width="500" alt="Alphabetter menu bar quick insert">
+<img src="Screenshots/menu_bar_quick_insert.png" width="500" alt="Alphabetter menu bar quick insert">
 
 ### 5. Settings
 
