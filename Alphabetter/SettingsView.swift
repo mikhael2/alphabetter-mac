@@ -11,7 +11,9 @@ struct SettingsView: View {
 
     @AppStorage("showDockIcon") private var showDockIcon = true
     @AppStorage("showMenuBarIcon") private var showMenuBarIcon = true
-    @AppStorage("launchAtLogin") private var launchAtLogin = false
+    @State private var launchAtLogin = false
+    @State private var launchAtLoginStatus: SMAppService.Status = .notRegistered
+    @State private var launchAtLoginError: String?
     @AppStorage("copyToClipboardOnInsert") private var copyToClipboardOnInsert = false
     @AppStorage("showTooltipShortcut") private var showTooltipShortcut = true
     @AppStorage("showTooltipUnicode") private var showTooltipUnicode = true
@@ -91,22 +93,40 @@ struct SettingsView: View {
                 }
 
                 Section(header: Text("General")) {
-                    Toggle("Launch at Login", isOn: $launchAtLogin)
-                        .onChange(of: launchAtLogin) { _, newValue in
-                            do {
-                                if newValue {
-                                    try SMAppService.mainApp.register()
-                                } else {
-                                    try SMAppService.mainApp.unregister()
-                                }
-                            } catch {
-                                NSLog("[Alphabetter] Failed to update SMAppService: %@", error.localizedDescription)
-                                launchAtLogin = SMAppService.mainApp.status == .enabled
+                    Toggle("Launch at Login", isOn: Binding(
+                        get: { launchAtLogin },
+                        set: { setLaunchAtLogin($0) }
+                    ))
+                    .onAppear { refreshLaunchAtLoginStatus() }
+                    .task {
+                        for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
+                            refreshLaunchAtLoginStatus()
+                        }
+                    }
+
+                    if launchAtLoginStatus == .requiresApproval {
+                        HStack {
+                            Text("Approve Alphabetter in Login Items to enable.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Open System Settings") {
+                                SMAppService.openSystemSettingsLoginItems()
                             }
+                            .font(.caption)
                         }
-                        .onAppear {
-                            launchAtLogin = SMAppService.mainApp.status == .enabled
+                    } else if let launchAtLoginError {
+                        HStack(alignment: .top) {
+                            Text("Could not update Launch at Login: \(launchAtLoginError). If an older copy is listed in Login Items, remove it and try again.")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            Button("Open System Settings") {
+                                SMAppService.openSystemSettingsLoginItems()
+                            }
+                            .font(.caption)
                         }
+                    }
 
                     Toggle("Copy to clipboard when clicking in palette", isOn: $copyToClipboardOnInsert)
                 }
@@ -188,6 +208,27 @@ struct SettingsView: View {
         } else {
             return "App will show in the Dock and menu bar."
         }
+    }
+
+    private func refreshLaunchAtLoginStatus() {
+        let status = SMAppService.mainApp.status
+        launchAtLoginStatus = status
+        launchAtLogin = status == .enabled
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        launchAtLoginError = nil
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            NSLog("[Alphabetter] Failed to update SMAppService: %@", error.localizedDescription)
+            launchAtLoginError = error.localizedDescription
+        }
+        refreshLaunchAtLoginStatus()
     }
 
     private func updateTriggerKey() {

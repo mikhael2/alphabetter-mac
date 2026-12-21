@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.3] — 2026-12-21 "Launch at Login Fix"
+
+### Bug Fixes
+
+- **Launch at Login Reliability & Feedback** — Replaced the `.onChange`-based toggle with a direct `Binding` backed by `SMAppService.mainApp.status` so failed registrations no longer trigger an extra `unregister()` loop.
+- **System Settings & Error Handling** — Added inline status feedback for `.requiresApproval` and registration errors with a button to open **System Settings → Login Items**, and automatically resyncs state when the app becomes active.
+
 ## [1.3.2] — 2026-12-19 "Guided Permission Setup"
 
 ### New Features

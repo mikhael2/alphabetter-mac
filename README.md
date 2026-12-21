@@ -1,7 +1,7 @@
 # Alphabetter for macOS
 ˈæɫ.fəˌbɛ.ɾɚ ɪz æn æp fɔɹ using the International Phonetic Alphabet. The IPA is accessible via key cycling and a palette. And yes, I actually typed that first bit using my app, and you can too!
 
-![Version](https://img.shields.io/badge/version-1.3.1-blue) ![Platform](https://img.shields.io/badge/platform-macOS%2014.6%2B-lightgrey)
+![Version](https://img.shields.io/badge/version-1.3.3-blue) ![Platform](https://img.shields.io/badge/platform-macOS%2014.6%2B-lightgrey)
 
 <img src="Screenshots/app_icon.png" width="300" alt="Alphabetter app icon">
 
@@ -168,6 +168,7 @@ Access via the menu bar icon or `Cmd` + `,` while the palette is open.
 - **Custom Profiles**: Create named subsets of IPA characters. Right-click any symbol anywhere to add it to a profile. Switch profiles in the Search tab.
 - **Tooltip Details**: Choose which details are displayed in symbol tooltips (keyboard shortcut, Unicode code point, and LaTeX `\textipa` command).
 - **Appearance & Icons**: Choose accent color, light/dark/system theme, and toggle whether Alphabetter shows an icon in the macOS Dock, the menu bar, or both.
+- **Launch at Login**: Automatically open Alphabetter when you sign in to macOS.
 - **Check for Updates**: Checks GitHub for new app versions (or updates install automatically in the background).
 
 ## 🗺️ Roadmap
